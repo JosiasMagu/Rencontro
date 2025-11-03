@@ -14,9 +14,8 @@ import {
   onSnapshot,
   orderBy,
   doc,
-  updateDoc,
-  deleteDoc,
   writeBatch,
+  deleteDoc,
 } from 'firebase/firestore';
 import { db } from '../../../app/config/firebaseConfig';
 import { useNavigation } from '@react-navigation/native';
@@ -67,23 +66,47 @@ export default function NotificationScreen() {
     await deleteDoc(doc(db, 'notifications', id));
   };
 
+  // === 🔹 Clicar em uma notificação
+  const handlePressNotification = (item: any) => {
+    // Marcar como lida
+    const ref = doc(db, 'notifications', item.id);
+    if (!item.read) {
+      writeBatch(db).update(ref, { read: true }).commit();
+    }
+
+    if (item.type === 'message' && item.senderId && item.senderName) {
+      // 👇 Abre o chat diretamente
+      navigation.navigate('ChatScreen', {
+        otherUserId: item.senderId,
+        otherUserName: item.senderName,
+      });
+    } else {
+      Alert.alert('Notificação', item.message);
+    }
+  };
+
   // === 🔹 Render item
   const renderItem = ({ item }: any) => (
-    <View style={[styles.card, !item.read && styles.unread]}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.message}>{item.message}</Text>
-        <Text style={styles.time}>
-          {new Date(item.createdAt?.toDate?.() ?? item.createdAt).toLocaleTimeString('pt-PT', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </Text>
+    <TouchableOpacity onPress={() => handlePressNotification(item)}>
+      <View style={[styles.card, !item.read && styles.unread]}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>{item.title}</Text>
+          <Text style={styles.message}>{item.message}</Text>
+          <Text style={styles.time}>
+            {new Date(item.createdAt?.toDate?.() ?? item.createdAt).toLocaleTimeString(
+              'pt-PT',
+              {
+                hour: '2-digit',
+                minute: '2-digit',
+              }
+            )}
+          </Text>
+        </View>
+        <TouchableOpacity onPress={() => deleteOne(item.id)}>
+          <Ionicons name="trash-outline" size={18} color={kGray} />
+        </TouchableOpacity>
       </View>
-      <TouchableOpacity onPress={() => deleteOne(item.id)}>
-        <Ionicons name="trash-outline" size={18} color={kGray} />
-      </TouchableOpacity>
-    </View>
+    </TouchableOpacity>
   );
 
   return (
@@ -119,6 +142,7 @@ export default function NotificationScreen() {
   );
 }
 
+// === ESTILOS ===
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F8FAFC', padding: 16 },
   header: {

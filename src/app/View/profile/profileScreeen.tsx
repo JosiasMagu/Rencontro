@@ -104,7 +104,7 @@ export default function ProfileScreen() {
         )}
       </View>
 
-      {/* Card */}
+      {/* Card de Informações */}
       <View style={styles.card}>
         <Ionicons name="person-circle-outline" size={80} color={kPrimary} style={{ alignSelf: 'center' }} />
         <Text style={styles.userEmail}>{user?.email}</Text>
@@ -162,8 +162,18 @@ export default function ProfileScreen() {
         ) : null}
       </View>
 
-      {/* Seções extras */}
+      {/* Seções Extras */}
       <View style={styles.section}>
+        {/* 💬 NOVO BOTÃO: Minhas Conversas */}
+        <TouchableOpacity
+          style={styles.optionRow}
+          onPress={() => navigation.navigate('ChatList')}
+        >
+          <Ionicons name="chatbubbles-outline" size={20} color="#333" />
+          <Text style={styles.optionText}>Minhas Conversas</Text>
+          <Ionicons name="chevron-forward" size={18} color="#999" />
+        </TouchableOpacity>
+
         <TouchableOpacity
           style={styles.optionRow}
           onPress={() => navigation.navigate('NotificationSettings')}

@@ -20,6 +20,10 @@ import DocumentMatchScreen from '../View/document/DocumentMatchScreen';
 import DocumentPickupScreen from '../View/document/DocumentPickupScreen';
 import DocumentReturnedDetails from '../View/document/DocumentReturnedDetails';
 
+// === Telas de chat e comunicação ===
+import ChatListScreen from '../View/chat/ChatListScreen';
+import ChatScreen from '../View/chat/ChatScreen';
+
 // === Telas de perfil ===
 import ProfileScreen from '../View/profile/profileScreeen';
 import NotificationSettings from '../View/profile/NotificationSettings';
@@ -51,6 +55,10 @@ export type RootStackParamList = {
   // 🔹 Levantamento e Devoluções
   DocumentPickup: { docData: any };
   DocumentReturnedDetails: { doc: any };
+
+  // 🔹 Chat (Mensagens e lista de conversas)
+  ChatList: undefined;
+  ChatScreen: { otherUserId: string; otherUserName: string };
 
   // 🔹 Configurações e Perfil
   Profile?: undefined;
@@ -98,6 +106,10 @@ export default function AppNavigator() {
         name="DocumentReturnedDetails"
         component={DocumentReturnedDetails}
       />
+
+      {/* === Chat (Mensagens e lista de conversas) === */}
+      <Stack.Screen name="ChatList" component={ChatListScreen} />
+      <Stack.Screen name="ChatScreen" component={ChatScreen} />
 
       {/* === Perfil e Configurações === */}
       <Stack.Screen name="Profile" component={ProfileScreen} />
