@@ -1,10 +1,21 @@
 // metro.config.js
-const { getDefaultConfig } = require("expo/metro-config");
-const { withNativeWind } = require("nativewind/metro");
+const { getDefaultConfig } = require('expo/metro-config');
 
-/** @type {import('expo/metro-config').MetroConfig} */
-const config = getDefaultConfig(__dirname);
+const projectRoot = __dirname;
+const config = getDefaultConfig(projectRoot);
 
-module.exports = withNativeWind(config, {
-  input: "./src/app/styles/global.css",
-});
+// Necessário para expo-router (require.context)
+config.transformer = {
+  ...config.transformer,
+  unstable_allowRequireContext: true,
+};
+
+// Garante que .cjs é resolvido também
+if (!config.resolver.sourceExts.includes('cjs')) {
+  config.resolver = {
+    ...config.resolver,
+    sourceExts: [...config.resolver.sourceExts, 'cjs'],
+  };
+}
+
+module.exports = config;

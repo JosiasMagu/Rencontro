@@ -1,23 +1,33 @@
-// src/app/App.tsx
 import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet, View } from 'react-native';
-import AppNavigator from './src/app/navigation/appNavigation'; 
-import "./src/app/styles/global.css"
+import FlashMessage from 'react-native-flash-message';
+import AppNavigator from './src/app/navigation/appNavigation';
 import 'react-native-gesture-handler';
+
 export default function App() {
   return (
-    <View style={styles.container}>
-      {/* Navegação do app */}
-      <AppNavigator />
-      <StatusBar style="auto" />
-    </View>
+    <NavigationContainer>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.container}>
+          <AppNavigator />
+          <FlashMessage position="center" />
+          <StatusBar style="auto" />
+        </View>
+      </SafeAreaView>
+    </NavigationContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
   },
 });
