@@ -14,13 +14,14 @@ import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import useDocumentFoundConfirmController from '../../Controller/document/document_found_confirm_controller';
 import * as Location from 'expo-location';
+import { auth } from '../../../app/config/firebaseConfig';
 
 const kPrimary = '#0A57CC';
 
 export default function DocumentFoundConfirmView() {
   const c = useDocumentFoundConfirmController();
 
-  // ✅ Confirmar e salvar com lógica de fallback
+  // ✅ Confirmar e salvar com lógica de fallback e campos de quem encontrou
   const handleConfirm = async () => {
     try {
       c.setLoading(true);
@@ -42,6 +43,13 @@ export default function DocumentFoundConfirmView() {
         }
       }
 
+      // 🔹 Usuário atual (quem está entregando o documento)
+      const user = auth.currentUser;
+      if (!user) {
+        Alert.alert('Erro', 'Sessão expirada. Faça login novamente.');
+        return;
+      }
+
       // 3️⃣ Monta o payload final para salvar no Firestore
       const payload = {
         placeName: c.placeName || 'Local não especificado',
@@ -51,6 +59,8 @@ export default function DocumentFoundConfirmView() {
         longitude,
         date: c.date?.toISOString() || new Date().toISOString(),
         refCode: c.refCode,
+        foundById: user.uid, // ✅ quem encontrou
+        foundByName: user.displayName || 'Usuário', // ✅ nome do encontrador
       };
 
       await c.confirm(payload);

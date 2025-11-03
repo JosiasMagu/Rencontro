@@ -3,11 +3,27 @@ export type DocumentStatus = 'PERDIDO' | 'ENCONTRADO' | 'DEVOLVIDO';
 
 export interface DocumentModel {
   id: string;
+
+  // 🔹 Tipo e status
   type: DocumentType;
-  ownerName: string;
-  description?: string;
   status: DocumentStatus;
-  date?: string;
+
+  // 🔹 Dados do documento
+  ownerName: string;
+  docNumber?: string; // ✅ Adicionado (usado em buscas e matches)
+  description?: string;
+  image?: string | null;
+
+  // 🔹 Localização (opcional)
+  location?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+
+  // 🔹 Metadados e controle
+  refCode?: string;
   userId?: string;
   createdAt?: any;
+  updatedAt?: any;
+  date?: string;
 }

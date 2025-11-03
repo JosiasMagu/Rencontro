@@ -24,6 +24,7 @@ export default function ChatListScreen() {
   useEffect(() => {
     if (!currentUser) return;
 
+    // 🔹 Escuta todas as conversas em que o usuário participa
     const q = query(
       collection(db, 'chats'),
       where('users', 'array-contains', currentUser.uid),
@@ -44,16 +45,19 @@ export default function ChatListScreen() {
 
   const openChat = (chat: any) => {
     const otherId = chat.users.find((u: string) => u !== currentUser?.uid);
+    const otherName =
+      chat.participantNames?.[otherId] || chat.otherUserName || 'Usuário';
+
     navigation.navigate('ChatScreen', {
       otherUserId: otherId,
-      otherUserName: chat.otherUserName || 'Usuário',
+      otherUserName: otherName,
     });
   };
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Conversas</Text>
+        <Text style={styles.title}>Minhas Conversas</Text>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="close" size={22} color="#000" />
         </TouchableOpacity>
@@ -68,10 +72,17 @@ export default function ChatListScreen() {
           data={chats}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <TouchableOpacity style={styles.chatItem} onPress={() => openChat(item)}>
+            <TouchableOpacity
+              style={styles.chatItem}
+              onPress={() => openChat(item)}
+            >
               <Ionicons name="chatbubbles-outline" size={24} color={kPrimary} />
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={styles.name}>{item.otherUserName || 'Usuário'}</Text>
+                <Text style={styles.name}>
+                  {item.participantNames?.[item.users.find((u: string) => u !== currentUser?.uid)] ||
+                    item.otherUserName ||
+                    'Usuário'}
+                </Text>
                 <Text style={styles.lastMsg} numberOfLines={1}>
                   {item.lastMessage || 'Sem mensagens'}
                 </Text>

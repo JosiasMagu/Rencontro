@@ -139,11 +139,18 @@ export default function DocumentListScreen({ route, navigation }: any) {
     </View>
   );
 
+  // ✅ Corrigido: agora envia o parâmetro fromMyReports
   const handleOpenDetails = (item: FirestoreDoc) => {
     if (tab === "DEVOLVIDO") {
-      navigation.navigate("DocumentReturnedDetails", { doc: item });
+      navigation.navigate("DocumentReturnedDetails", {
+        doc: item,
+        fromMyReports: isMyReports,
+      });
     } else {
-      navigation.navigate("DocumentDetails", { doc: item });
+      navigation.navigate("DocumentDetails", {
+        doc: item,
+        fromMyReports: isMyReports,
+      });
     }
   };
 

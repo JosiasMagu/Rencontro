@@ -16,8 +16,9 @@ import {
   doc,
   writeBatch,
   deleteDoc,
+  updateDoc,
 } from 'firebase/firestore';
-import { db } from '../../../app/config/firebaseConfig';
+import { db, auth } from '../../../app/config/firebaseConfig';
 import { useNavigation } from '@react-navigation/native';
 
 const kPrimary = '#0A57CC';
@@ -27,13 +28,24 @@ export default function NotificationScreen() {
   const navigation = useNavigation<any>();
   const [notifications, setNotifications] = useState<any[]>([]);
 
-  // === 🔹 Atualiza em tempo real
+  // === 🔹 Atualiza em tempo real apenas notificações do usuário atual
   useEffect(() => {
-    const q = query(collection(db, 'notifications'), orderBy('createdAt', 'desc'));
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    const q = query(
+      collection(db, 'notifications'),
+      orderBy('createdAt', 'desc')
+    );
+
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const list = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((n: any) => n.receiverId === currentUser.uid); // 🔸 Só notificações destinadas a mim
+
       setNotifications(list);
     });
+
     return unsubscribe;
   }, []);
 
@@ -67,21 +79,34 @@ export default function NotificationScreen() {
   };
 
   // === 🔹 Clicar em uma notificação
-  const handlePressNotification = (item: any) => {
-    // Marcar como lida
-    const ref = doc(db, 'notifications', item.id);
-    if (!item.read) {
-      writeBatch(db).update(ref, { read: true }).commit();
-    }
+  const handlePressNotification = async (item: any) => {
+    try {
+      // 🔸 Marca como lida
+      await updateDoc(doc(db, 'notifications', item.id), { read: true });
 
-    if (item.type === 'message' && item.senderId && item.senderName) {
-      // 👇 Abre o chat diretamente
-      navigation.navigate('ChatScreen', {
-        otherUserId: item.senderId,
-        otherUserName: item.senderName,
-      });
-    } else {
-      Alert.alert('Notificação', item.message);
+      // 🔸 Se for notificação de chat, abre o chat correspondente
+      if (item.type === 'chat' && item.chatId) {
+        const currentUid = auth.currentUser?.uid;
+
+        const otherUserId =
+          item.senderId === currentUid ? item.receiverId : item.senderId;
+
+        const otherUserName =
+          item.senderId === currentUid
+            ? item.receiverName || 'Usuário'
+            : item.senderName || 'Usuário';
+
+        console.log('[NOTIFICATION] Abrindo chat com:', otherUserName);
+
+        navigation.navigate('ChatScreen', {
+          otherUserId,
+          otherUserName,
+        });
+      } else {
+        Alert.alert(item.title || 'Notificação', item.message || '');
+      }
+    } catch (err) {
+      console.error('[Notification] erro ao abrir:', err);
     }
   };
 
@@ -90,18 +115,18 @@ export default function NotificationScreen() {
     <TouchableOpacity onPress={() => handlePressNotification(item)}>
       <View style={[styles.card, !item.read && styles.unread]}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{item.title}</Text>
-          <Text style={styles.message}>{item.message}</Text>
+          <Text style={styles.title}>{item.title || 'Nova mensagem'}</Text>
+          <Text style={styles.message} numberOfLines={1}>
+            {item.message}
+          </Text>
           <Text style={styles.time}>
             {new Date(item.createdAt?.toDate?.() ?? item.createdAt).toLocaleTimeString(
               'pt-PT',
-              {
-                hour: '2-digit',
-                minute: '2-digit',
-              }
+              { hour: '2-digit', minute: '2-digit' }
             )}
           </Text>
         </View>
+
         <TouchableOpacity onPress={() => deleteOne(item.id)}>
           <Ionicons name="trash-outline" size={18} color={kGray} />
         </TouchableOpacity>
@@ -111,7 +136,7 @@ export default function NotificationScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header */}
+      {/* === HEADER === */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={22} color="#000" />
@@ -120,7 +145,7 @@ export default function NotificationScreen() {
 
         <View style={styles.headerActions}>
           <TouchableOpacity onPress={markAllAsRead}>
-            <Text style={styles.actionText}>Marcar como lidas</Text>
+            <Text style={styles.actionText}>Ler todas</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={deleteAll}>
             <Ionicons name="trash-outline" size={20} color={kGray} />
@@ -128,7 +153,7 @@ export default function NotificationScreen() {
         </View>
       </View>
 
-      {/* Lista */}
+      {/* === LISTA === */}
       <FlatList
         data={notifications}
         keyExtractor={(item) => item.id}
@@ -142,9 +167,10 @@ export default function NotificationScreen() {
   );
 }
 
-// === ESTILOS ===
+/* === ESTILOS === */
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F8FAFC', padding: 16 },
+
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -154,6 +180,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 17, fontWeight: '600' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   actionText: { color: kPrimary, fontSize: 13, fontWeight: '600' },
+
   card: {
     flexDirection: 'row',
     alignItems: 'center',

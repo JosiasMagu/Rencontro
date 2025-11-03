@@ -24,43 +24,33 @@ import DocumentReturnedDetails from '../View/document/DocumentReturnedDetails';
 import ChatListScreen from '../View/chat/ChatListScreen';
 import ChatScreen from '../View/chat/ChatScreen';
 
-// === Telas de perfil ===
+// === Telas de perfil e configurações ===
 import ProfileScreen from '../View/profile/profileScreeen';
 import NotificationSettings from '../View/profile/NotificationSettings';
 import PrivacyTerms from '../View/profile/PrivacyTerms';
+import NotificationScreen from '../View/notifications/notificationsScreen';
 
 // === Tipagem das rotas ===
 export type RootStackParamList = {
-  // 🔹 Autenticação
   Welcome: undefined;
   Login: undefined;
   SignUp: undefined;
-
-  // 🔹 Área principal (tabs)
   Home: undefined;
-
-  // 🔹 Listagem e fluxo dos documentos
-  DocumentList?: { type?: 'BI' | 'CARTA_CONDUCAO' | 'CARTAO_BANCARIO'; isMyReports?: boolean };
-
-  // 🔹 Registros de documentos
+  DocumentList?: {
+    type?: 'BI' | 'CARTA_CONDUCAO' | 'CARTAO_BANCARIO';
+    isMyReports?: boolean;
+  };
   DocumentLost?: undefined;
   DocumentFound?: undefined;
   DocumentFoundConfirm?: { selectedPolicePost?: string };
   PoliceMapPicker?: undefined;
-
-  // 🔹 Detalhes e correspondências
   DocumentDetails: { doc: any; fromMatch?: boolean; fromMyReports?: boolean };
   DocumentMatchScreen: { doc: any; matches?: any[] };
-
-  // 🔹 Levantamento e Devoluções
   DocumentPickup: { docData: any };
   DocumentReturnedDetails: { doc: any };
-
-  // 🔹 Chat (Mensagens e lista de conversas)
   ChatList: undefined;
   ChatScreen: { otherUserId: string; otherUserName: string };
-
-  // 🔹 Configurações e Perfil
+  Notifications: undefined;
   Profile?: undefined;
   NotificationSettings?: undefined;
   PrivacyTerms?: undefined;
@@ -75,15 +65,10 @@ export default function AppNavigator() {
       screenOptions={{ headerShown: false }}
       initialRouteName="Welcome"
     >
-      {/* === Autenticação === */}
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="SignUp" component={SignUpScreen} />
-
-      {/* === Área Logada (Tabs) === */}
       <Stack.Screen name="Home" component={HomeTabs} />
-
-      {/* === Listagem e Criação === */}
       <Stack.Screen name="DocumentList" component={DocumentListScreen} />
       <Stack.Screen name="DocumentLost" component={DocumentLostView} />
       <Stack.Screen name="DocumentFound" component={DocumentFoundView} />
@@ -92,32 +77,25 @@ export default function AppNavigator() {
         component={DocumentFoundConfirmView}
       />
       <Stack.Screen name="PoliceMapPicker" component={PoliceMapPicker} />
-
-      {/* === Detalhes e Correspondências === */}
       <Stack.Screen name="DocumentDetails" component={DocumentDetailsScreen} />
       <Stack.Screen
         name="DocumentMatchScreen"
         component={DocumentMatchScreen}
       />
-
-      {/* === Levantamento e Devoluções === */}
       <Stack.Screen name="DocumentPickup" component={DocumentPickupScreen} />
       <Stack.Screen
         name="DocumentReturnedDetails"
         component={DocumentReturnedDetails}
       />
-
-      {/* === Chat (Mensagens e lista de conversas) === */}
       <Stack.Screen name="ChatList" component={ChatListScreen} />
       <Stack.Screen name="ChatScreen" component={ChatScreen} />
-
-      {/* === Perfil e Configurações === */}
       <Stack.Screen name="Profile" component={ProfileScreen} />
       <Stack.Screen
         name="NotificationSettings"
         component={NotificationSettings}
       />
       <Stack.Screen name="PrivacyTerms" component={PrivacyTerms} />
+      <Stack.Screen name="Notifications" component={NotificationScreen} />
     </Stack.Navigator>
   );
 }

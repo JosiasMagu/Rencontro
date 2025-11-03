@@ -6,28 +6,25 @@ import { StyleSheet, View } from 'react-native';
 import FlashMessage from 'react-native-flash-message';
 import AppNavigator from './src/app/navigation/appNavigation';
 import 'react-native-gesture-handler';
+import { NotificationProvider } from './src/app/context/NotificationContext';
 
 export default function App() {
   return (
-    <NavigationContainer>
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.container}>
-          <AppNavigator />
-          <FlashMessage position="center" />
-          <StatusBar style="auto" />
-        </View>
-      </SafeAreaView>
-    </NavigationContainer>
+    <NotificationProvider>
+      <NavigationContainer>
+        <SafeAreaView style={styles.safeArea}>
+          <View style={styles.container}>
+            <AppNavigator />
+            <FlashMessage position="center" />
+            <StatusBar style="auto" />
+          </View>
+        </SafeAreaView>
+      </NavigationContainer>
+    </NotificationProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
+  safeArea: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
 });

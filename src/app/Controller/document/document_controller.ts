@@ -8,6 +8,7 @@ import {
   updateDoc,
   setDoc,
   serverTimestamp,
+  DocumentData,
 } from 'firebase/firestore';
 import { db } from '../../../app/config/firebaseConfig';
 import DocumentService from '../../Services/document/document_service';
@@ -36,41 +37,70 @@ export default class DocumentController {
   }
 
   // ========================================================
-  // 🔹 Buscar correspondências (matches)
+  // 🔹 Buscar correspondências (matches) — versão final OR lógico
   // ========================================================
-  async fetchPossibleMatches(
-    doc: LostDocumentModel | FoundRecord
-  ): Promise<DocumentModel[]> {
+  async fetchPossibleMatches(docData: any): Promise<any[]> {
     try {
-      const isLost = doc.status === 'PERDIDO';
-      const oppositeCol = isLost
-        ? collection(db, 'found_documents')
-        : collection(db, 'lost_documents');
+      const { type, ownerName, docNumber, status } = docData;
 
-      const q = query(oppositeCol, where('type', '==', doc.type));
+      if (!type) {
+        console.warn('[MATCH] Tipo ausente — não é possível buscar.');
+        return [];
+      }
+
+      // 🔹 Define a coleção alvo dinamicamente
+      const isLost = (status ?? '').toString().toUpperCase() === 'PERDIDO';
+      const targetCollection = isLost ? 'found_documents' : 'lost_documents';
+      const targetRef = collection(db, targetCollection);
+
+      // 🔹 Normaliza valores
+      const normType = type.trim().toUpperCase();
+      const normName =
+        ownerName?.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+      const normNumber = docNumber?.replace(/\s+/g, '').trim() || '';
+
+      // 🔹 Busca todos documentos do mesmo tipo
+      const q = query(targetRef, where('type', '==', normType));
       const snap = await getDocs(q);
 
-      const matches = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as any))
-        .filter(
-          (d) =>
-            d.docNumber === (doc as any).docNumber ||
-            d.ownerName?.toLowerCase() ===
-              (doc as any).ownerName?.toLowerCase()
-        );
+      const allDocs = snap.docs.map((d) => {
+        const data = d.data() as DocumentData;
+        return { id: d.id, ...data };
+      });
 
-      return matches as DocumentModel[];
+      // 🔹 Filtra localmente: (type + ownerName) OU (type + docNumber)
+      const matches = allDocs.filter((m: any) => {
+        const mName =
+          m.ownerName?.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+        const mNumber = m.docNumber?.replace(/\s+/g, '').trim() || '';
+        const mType = m.type?.trim().toUpperCase() || '';
+
+        const sameType = mType === normType;
+        const sameName = normName && mName === normName;
+        const sameNumber = normNumber && mNumber === normNumber;
+
+        // 🔸 Condição OR: (type + name) OU (type + number) OU (todos)
+        return sameType && (sameName || sameNumber);
+      });
+
+      console.log('[MATCH CONTROLLER] Total encontrados:', matches.length);
+      matches.forEach((m: any) =>
+        console.log(
+          `[MATCH] ${m.ownerName || '-'} | ${m.docNumber || '-'} | tipo=${m.type || '-'}` 
+        )
+      );
+
+      return matches;
     } catch (error) {
-      console.error('[DocumentController] fetchPossibleMatches error:', error);
+      console.error('[fetchPossibleMatches] erro:', error);
       return [];
     }
   }
 
   // ========================================================
-  // 🟢 NOVAS FUNÇÕES DE SUPORTE A DETALHES / AÇÕES
+  // 🟢 SUPORTE: Atualizar, apagar e mover
   // ========================================================
 
-  /** 🔹 Atualiza dados de um documento (edição única) */
   async updateDocument(
     collectionName: string,
     id: string,
@@ -88,7 +118,6 @@ export default class DocumentController {
     }
   }
 
-  /** 🔹 Remove documento de uma coleção */
   async deleteDocument(collectionName: string, id: string): Promise<boolean> {
     try {
       await deleteDoc(doc(db, collectionName, id));
@@ -99,7 +128,6 @@ export default class DocumentController {
     }
   }
 
-  /** 🔹 Move documento de "lost_documents" → "returned_documents" */
   async moveToReturned(docData: any): Promise<boolean> {
     try {
       const newRef = doc(collection(db, 'returned_documents'));

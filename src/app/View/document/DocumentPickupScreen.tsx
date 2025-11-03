@@ -52,7 +52,7 @@ export default function DocumentPickupScreen() {
 
   // === 🌍 Ver no Google Maps ===
   const handleViewInGoogle = () => {
-    const destination = encodeURIComponent(docData.address || docData.location);
+    const destination = encodeURIComponent(docData.address || docData.location || 'Beira, Moçambique');
     const url = `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
     Linking.openURL(url);
   };
@@ -70,20 +70,23 @@ export default function DocumentPickupScreen() {
             try {
               setLoading(true);
 
-              // 🔹 Remove registros anteriores
+              // 🔹 Remove registros anteriores (sem falhar caso não existam)
               await Promise.all([
                 deleteDoc(doc(db, 'lost_documents', docData.id)).catch(() => {}),
                 deleteDoc(doc(db, 'found_documents', docData.id)).catch(() => {}),
               ]);
 
-              // 🔹 Usuário logado
               const user = auth.currentUser;
+              if (!user) {
+                Alert.alert('Erro', 'Sessão expirada. Faça login novamente.');
+                return;
+              }
 
               // 🔹 Cria em returned_documents
               const returnedRef = doc(db, 'returned_documents', docData.id);
               await setDoc(returnedRef, {
                 ...docData,
-                userId: user?.uid || null,
+                userId: user.uid,
                 status: 'DEVOLVIDO',
                 returnedAt: new Date().toISOString(),
                 createdAt: docData.createdAt || new Date().toISOString(),
@@ -103,17 +106,19 @@ export default function DocumentPickupScreen() {
     );
   };
 
-  // === 🔙 Voltar (vai direto ao Home após devolução)
+  // === 🔙 Voltar
   const handleBack = () => {
     if (isConfirmed) navigation.navigate('Home');
     else navigation.goBack();
   };
 
-  // === Destino padrão ===
+  // === Localização destino (com fallback e conversão)
   const destination = {
-    latitude: docData.latitude || -19.8369, // Beira fallback
-    longitude: docData.longitude || 34.8389,
+    latitude: Number(docData.latitude) || -19.8369,
+    longitude: Number(docData.longitude) || 34.8389,
   };
+
+  const user = auth.currentUser;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 50 }}>
@@ -126,9 +131,8 @@ export default function DocumentPickupScreen() {
         <View style={{ width: 22 }} />
       </View>
 
-      {/* Conteúdo — desativa após devolvido */}
+      {/* Conteúdo */}
       <View style={[isConfirmed && { opacity: 0.3, pointerEvents: 'none' }]}>
-        {/* Mensagem */}
         <View style={styles.successCard}>
           <Ionicons name="checkmark-circle-outline" size={22} color={kGreen} />
           <View style={{ marginLeft: 8 }}>
@@ -154,7 +158,7 @@ export default function DocumentPickupScreen() {
           </View>
         </View>
 
-        {/* Ponto de Entrega */}
+        {/* Ponto de entrega */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Ponto de Entrega</Text>
 
@@ -240,7 +244,7 @@ export default function DocumentPickupScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Botão de agradecer */}
+      {/* Botão Agradecer */}
       <TouchableOpacity
         style={[
           styles.thanksButton,
@@ -248,11 +252,11 @@ export default function DocumentPickupScreen() {
             ? { backgroundColor: '#E8F8EF', borderColor: kGreen }
             : { backgroundColor: '#F5F5F5', borderColor: '#E0E0E0' },
         ]}
-        disabled={!isConfirmed}
+        disabled={!isConfirmed || docData.foundById === user?.uid}
         onPress={() =>
           navigation.navigate('ChatScreen', {
-            otherUserId: docData.userId,
-            otherUserName: docData.ownerName,
+            otherUserId: docData.foundById,
+            otherUserName: docData.foundByName || 'Encontrador',
           })
         }
       >
