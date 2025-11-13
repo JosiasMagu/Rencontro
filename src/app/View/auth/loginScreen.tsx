@@ -17,7 +17,6 @@ import useLoginController from '../../Controller/auth/LoginController';
 const kPrimary = '#0A57CC';
 const kPrimaryDark = '#083D8F';
 
-// 🔹 Tipagem da navegação
 type NavigationProps = StackNavigationProp<RootStackParamList, 'Login'>;
 
 const LoginScreen: React.FC = () => {
@@ -26,16 +25,15 @@ const LoginScreen: React.FC = () => {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
-      {/* Header curvado com gradiente */}
+      {/* Header */}
       <View style={styles.headerContainer}>
         <LinearGradient colors={[kPrimary, kPrimaryDark]} style={styles.headerBlob} />
         <Text style={styles.headerTitle}>Login</Text>
       </View>
 
-      {/* Espaço abaixo do header */}
       <View style={{ height: 150 }} />
 
-      {/* Formulário */}
+      {/* Form */}
       <View style={styles.form}>
         <Text style={styles.label}>Email</Text>
         <TextInput
@@ -59,6 +57,9 @@ const LoginScreen: React.FC = () => {
             <Text style={styles.lockIcon}>{c.obscure ? '🔒' : '🔓'}</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Mensagem de erro */}
+        {c.error && <Text style={styles.errorText}>{c.error}</Text>}
 
         <TouchableOpacity style={styles.loginBtn} onPress={c.submit} disabled={c.loading}>
           {c.loading ? (
@@ -147,5 +148,11 @@ const styles = StyleSheet.create({
   linkText: {
     color: kPrimaryDark,
     fontWeight: '600',
+  },
+  errorText: {
+    color: '#E74C3C',
+    fontWeight: '600',
+    marginTop: 10,
+    textAlign: 'center',
   },
 });

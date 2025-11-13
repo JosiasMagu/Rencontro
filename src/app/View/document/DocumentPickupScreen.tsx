@@ -30,7 +30,7 @@ export default function DocumentPickupScreen() {
   const [showMap, setShowMap] = useState(false);
   const [origin, setOrigin] = useState<any>(null);
 
-  // === 📍 Ver no App ===
+  // === Ver no App ===
   const handleViewInApp = async () => {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -50,14 +50,14 @@ export default function DocumentPickupScreen() {
     }
   };
 
-  // === 🌍 Ver no Google Maps ===
+  // === Ver no Google Maps ===
   const handleViewInGoogle = () => {
     const destination = encodeURIComponent(docData.address || docData.location || 'Beira, Moçambique');
     const url = `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
     Linking.openURL(url);
   };
 
-  // === ✅ Confirmar levantamento ===
+  // === Confirmar levantamento (RETIFICADO) ===
   const handleConfirmPickup = async () => {
     Alert.alert(
       'Confirmação',
@@ -70,9 +70,19 @@ export default function DocumentPickupScreen() {
             try {
               setLoading(true);
 
-              // 🔹 Remove registros anteriores (sem falhar caso não existam)
+              // 🔥 ID do documento perdido associado
+              const lostId =
+                docData.lostId ||
+                docData.originalLostId ||
+                docData.parentId ||
+                null;
+
+              // 🔥 Apaga documento perdido + documento encontrado
               await Promise.all([
-                deleteDoc(doc(db, 'lost_documents', docData.id)).catch(() => {}),
+                lostId
+                  ? deleteDoc(doc(db, 'lost_documents', lostId)).catch(() => {})
+                  : Promise.resolve(),
+
                 deleteDoc(doc(db, 'found_documents', docData.id)).catch(() => {}),
               ]);
 
@@ -82,7 +92,7 @@ export default function DocumentPickupScreen() {
                 return;
               }
 
-              // 🔹 Cria em returned_documents
+              // 🔥 Inserir em returned_documents
               const returnedRef = doc(db, 'returned_documents', docData.id);
               await setDoc(returnedRef, {
                 ...docData,
@@ -106,13 +116,12 @@ export default function DocumentPickupScreen() {
     );
   };
 
-  // === 🔙 Voltar
+  // === Voltar ===
   const handleBack = () => {
     if (isConfirmed) navigation.navigate('Home');
     else navigation.goBack();
   };
 
-  // === Localização destino (com fallback e conversão)
   const destination = {
     latitude: Number(docData.latitude) || -19.8369,
     longitude: Number(docData.longitude) || 34.8389,
@@ -229,8 +238,8 @@ export default function DocumentPickupScreen() {
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Como Retirar o Seu Documento</Text>
           <Text style={styles.instruction}>• Dirija-se ao local indicado no mapa.</Text>
-          <Text style={styles.instruction}>• Apresente um documento de identificação válido.</Text>
-          <Text style={styles.instruction}>• Mencione o número do seu relatório de perda.</Text>
+          <Text style={styles.instruction}>• Apresente um documento válido.</Text>
+          <Text style={styles.instruction}>• Mencione o número do relatório.</Text>
           <Text style={styles.instruction}>• Horário: 09h00 – 18h00 (Seg–Sex).</Text>
         </View>
 
@@ -244,7 +253,7 @@ export default function DocumentPickupScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Botão Agradecer */}
+      {/* Botão agradecer */}
       <TouchableOpacity
         style={[
           styles.thanksButton,

@@ -5,13 +5,14 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ScrollView,
   Image,
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import DropDownPicker from 'react-native-dropdown-picker';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+
 import useDocumentFoundController from '../../Controller/document/document_found_controller';
 
 const kPrimary = '#0A57CC';
@@ -19,7 +20,7 @@ const kPrimary = '#0A57CC';
 export default function DocumentFoundView() {
   const navigation = useNavigation();
   const route = useRoute<any>();
-  const { existingData, onSave } = route.params || {}; // 🔹 Novo
+  const { existingData, onSave } = route.params || {};
 
   const c = useDocumentFoundController();
 
@@ -30,7 +31,7 @@ export default function DocumentFoundView() {
     { label: 'Cartão Bancário', value: 'CARTAO_BANCARIO' },
   ]);
 
-  // 🔹 Preenche automaticamente se estiver em modo de edição
+  // Preenche automaticamente para editar
   useEffect(() => {
     if (existingData) {
       c.setType(existingData.type);
@@ -65,21 +66,27 @@ export default function DocumentFoundView() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
+    <KeyboardAwareScrollView
+      style={styles.container}
+      contentContainerStyle={{ paddingBottom: 40 }}
+      enableOnAndroid={true}
+      extraScrollHeight={40}
+    >
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={22} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>
-          {existingData ? 'Editar Report de Documento Encontrado' : 'Registrar Documento Encontrado'}
+          {existingData
+            ? 'Editar Report de Documento Encontrado'
+            : 'Registrar Documento Encontrado'}
         </Text>
         <View style={{ width: 22 }} />
       </View>
 
-      {/* Form */}
-      <View style={styles.form}>
-        {/* Tipo */}
+      {/* Tipo de Documento - Sobreposto sem empurrar */}
+      <View style={{ zIndex: 3000 }}>
         <Text style={styles.label}>Tipo de Documento</Text>
         <DropDownPicker
           open={open}
@@ -91,10 +98,15 @@ export default function DocumentFoundView() {
           placeholder="Selecione o tipo de documento"
           style={styles.dropdown}
           dropDownContainerStyle={styles.dropdownList}
+          listMode="SCROLLVIEW"
+          zIndex={3000}
         />
+      </View>
 
+      {/* Restante do formulário */}
+      <View style={{ marginTop: 20, zIndex: 1 }}>
         {/* Nome */}
-        <Text style={[styles.label, { marginTop: 20 }]}>Nome Completo no Documento</Text>
+        <Text style={styles.label}>Nome Completo no Documento</Text>
         <TextInput
           style={styles.input}
           placeholder="Insira o nome completo"
@@ -160,7 +172,7 @@ export default function DocumentFoundView() {
           )}
         </TouchableOpacity>
       </View>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

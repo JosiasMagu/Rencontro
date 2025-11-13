@@ -99,6 +99,7 @@ export default function DocumentLostView() {
             placeholder="Selecione o tipo de documento"
             style={styles.dropdown}
             dropDownContainerStyle={styles.dropdownList}
+            listMode="SCROLLVIEW"   // ✅ AQUI É A CORREÇÃO
             zIndex={1000}
           />
 

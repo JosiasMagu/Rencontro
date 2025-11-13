@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../../app/config/firebaseConfig';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -14,27 +13,45 @@ export default function useLoginController(navigation: Nav) {
 
   const [obscure, setObscure] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const toggleObscure = () => setObscure((o) => !o);
 
   const submit = async () => {
-    if (!email || !password) {
-      Alert.alert('Aviso', 'Preencha todos os campos.');
+    setError(null);
+
+    if (!email.trim() || !password.trim()) {
+      setError('Preencha todos os campos.');
       return;
     }
 
     try {
       setLoading(true);
-      const cred = await signInWithEmailAndPassword(auth, email, password);
 
-      // ✅ Login bem-sucedido → vai direto para Home
+      await signInWithEmailAndPassword(auth, email, password);
+
       navigation.navigate('Home');
+
     } catch (err: any) {
-      console.error('[LoginController] error:', err);
-      Alert.alert('Erro', 'Email ou senha incorretos. Tente novamente.');
-    } finally {
-      setLoading(false);
+
+      // ❌ Removemos console.error (não pode aparecer para o usuário)
+      // console.error('[LoginController] error:', err);
+
+      if (err.code === 'auth/invalid-email') {
+        setError('Formato de email inválido.');
+      } 
+      else if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+        setError('Email ou senha incorretos.');
+      } 
+      else if (err.code === 'auth/user-not-found') {
+        setError('Este usuário não existe.');
+      }
+      else {
+        setError('Ocorreu um erro. Tente novamente.');
+      }
     }
+
+    setLoading(false);
   };
 
   return {
@@ -46,5 +63,6 @@ export default function useLoginController(navigation: Nav) {
     toggleObscure,
     submit,
     loading,
+    error,
   };
 }

@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
@@ -38,14 +37,22 @@ const SignUpScreen: React.FC = () => {
   const validateFields = () => {
     const newErrors: any = {};
 
-    if (!name.trim()) newErrors.name = 'Informe seu nome.';
+    // ✅ Nome com 2 palavras
+    if (!name.trim() || name.trim().split(' ').length < 2) {
+      newErrors.name = 'Digite pelo menos dois nomes.';
+    }
 
-    const phoneRegex = /^(82|83|84|85|86|87)\d{7}$/;
-    if (!phoneRegex.test(phone)) newErrors.phone = 'Número deve começar com 82–87 e ter 9 dígitos.';
+    // ✅ Telefone: começa com 8 e segundo dígito entre 2 e 8 + máximo 9 dígitos
+    const phoneRegex = /^8[2-8]\d{7}$/;
+    if (!phoneRegex.test(phone)) {
+      newErrors.phone = 'Número deve iniciar com 8 e o segundo dígito entre 2 e 8 (ex: 84xxxxxxx).';
+    }
 
+    // ✅ Email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) newErrors.email = 'E-mail inválido.';
 
+    // ✅ Senha já estava bem
     const passRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=]).{6,}$/;
     if (!passRegex.test(password))
       newErrors.password = 'Mínimo 6 caracteres, 1 maiúscula, 1 número e 1 símbolo.';
@@ -56,27 +63,35 @@ const SignUpScreen: React.FC = () => {
 
   const submit = async () => {
     if (!validateFields()) return;
+
     setLoading(true);
 
     const { success, message } = await service.signUp(
-      new UserModel({ name, phone, email, password })
+      new UserModel({ name, phone: `+258${phone}`, email, password })
     );
+
     setLoading(false);
 
     if (success) {
-      Alert.alert('✅ Sucesso', message, [
-        { text: 'Continuar', onPress: () => navigation.replace('Login') },
-      ]);
+      navigation.replace('Login');
     } else {
-      Alert.alert('❌ Erro', message);
+      // ✅ Se o email já existir
+      if (message.includes('email-already-in-use')) {
+        setErrors({ email: 'Este email já está registrado.' });
+      } else {
+        setErrors({ email: message });
+      }
     }
   };
 
+  // ✅ Impedir digitação incorreta no telefone
+  const handlePhoneChange = (text: string) => {
+    const cleaned = text.replace(/[^0-9]/g, '').slice(0, 9);
+    setPhone(cleaned);
+  };
+
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.headerContainer}>
           <LinearGradient colors={[kPrimary, kPrimaryDark]} style={styles.headerBlob} />
@@ -90,7 +105,7 @@ const SignUpScreen: React.FC = () => {
           <Text style={styles.label}>Nome</Text>
           <TextInput
             style={[styles.input, errors.name && { borderColor: 'red' }]}
-            placeholder="Seu nome"
+            placeholder="Ex: João José Sitole"
             value={name}
             onChangeText={setName}
           />
@@ -98,15 +113,22 @@ const SignUpScreen: React.FC = () => {
 
           {/* Celular */}
           <Text style={[styles.label, { marginTop: 14 }]}>Celular</Text>
-          <TextInput
-            style={[styles.input, errors.phone && { borderColor: 'red' }]}
-            placeholder="Ex: 84xxxxxxx"
-            keyboardType="numeric"
-            maxLength={9}
-            value={phone}
-            onChangeText={setPhone}
-          />
+
+          <View style={[styles.input, { flexDirection: 'row', alignItems: 'center' }, errors.phone && { borderColor: 'red' }]}>
+            <Text style={{ color: kPrimaryDark, fontWeight: '700', marginRight: 6 }}>+258</Text>
+
+            <TextInput
+              style={{ flex: 1, paddingVertical: 0 }}
+              placeholder="84xxxxxxx"
+              keyboardType="numeric"
+              maxLength={9}
+              value={phone}
+              onChangeText={handlePhoneChange}
+            />
+          </View>
+
           {errors.phone && <Text style={styles.error}>{errors.phone}</Text>}
+
 
           {/* Email */}
           <Text style={[styles.label, { marginTop: 14 }]}>Email</Text>
@@ -156,55 +178,18 @@ const SignUpScreen: React.FC = () => {
 export default SignUpScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFF',
-    paddingHorizontal: 24,
-  },
-  headerContainer: {
-    height: 140,
-    justifyContent: 'center',
-  },
-  headerBlob: {
-    position: 'absolute',
-    width: 220,
-    height: 140,
-    borderBottomRightRadius: 120,
-  },
-  headerTitle: {
-    color: '#FFF',
-    fontSize: 28,
-    fontWeight: '800',
-    marginLeft: 28,
-    marginTop: 36,
-  },
+  container: { flex: 1, backgroundColor: '#FFF', paddingHorizontal: 24 },
+  headerContainer: { height: 140, justifyContent: 'center' },
+  headerBlob: { position: 'absolute', width: 220, height: 140, borderBottomRightRadius: 120 },
+  headerTitle: { color: '#FFF', fontSize: 28, fontWeight: '800', marginLeft: 28, marginTop: 36 },
   form: { marginTop: 20 },
   label: { color: kPrimaryDark, fontWeight: '700', letterSpacing: 1 },
-  input: {
-    borderWidth: 1.4,
-    borderColor: kPrimaryDark,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginTop: 6,
-  },
+  input: { borderWidth: 1.4, borderColor: kPrimaryDark, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginTop: 6 },
   passwordRow: { flexDirection: 'row', alignItems: 'center' },
   lockBtn: { marginLeft: 8 },
   lockIcon: { fontSize: 20 },
-  signUpBtn: {
-    backgroundColor: kPrimary,
-    borderRadius: 12,
-    height: 50,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 22,
-  },
-  signUpText: {
-    color: '#FFF',
-    fontSize: 16,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
+  signUpBtn: { backgroundColor: kPrimary, borderRadius: 12, height: 50, justifyContent: 'center', alignItems: 'center', marginTop: 22 },
+  signUpText: { color: '#FFF', fontSize: 16, fontWeight: '700', textTransform: 'uppercase' },
   footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 16 },
   footerText: { color: '#333', opacity: 0.7 },
   linkText: { color: kPrimaryDark, fontWeight: '600' },
